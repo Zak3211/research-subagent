@@ -1,0 +1,31 @@
+{
+  "question": "What does Exa's Starter plan include?",
+  "status": "answered",
+  "answer": "The Starter plan includes monthly free credits and needs no payment method.",
+  "claims": [
+    {
+      "claim": "Exa's Starter plan includes $10 of credits each month.",
+      "support": "direct",
+      "sources": [
+        {
+          "url": "https://exa.ai/pricing",
+          "title": "Pricing: Exa",
+          "published": null,
+          "excerpt": "Pricing: $10 in credits every month # no card needed"
+        }
+      ]
+    },
+    {
+      "claim": "Light use fits inside the free tier.",
+      "support": "inferred",
+      "sources": []
+    }
+  ],
+  "conflicts": [],
+  "confidence": "medium",
+  "explored_subquestions": [],
+  "proposed_subquestions": ["Do education grants apply to undergraduates?"],
+  "gaps": [],
+  "fetch_failures": [],
+  "budget_used": { "agents": 0, "sources": 1 }
+}

@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Zak3211/research-subagent/plugins/web-research/schemas/input.schema.json",
+  "title": "web-research request",
+  "description": "What a caller sends to researcher (leaf) or research-lead. Leaves ignore remaining_depth and budget.max_agents.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["question"],
+  "properties": {
+    "question": { "type": "string" },
+    "purpose": { "type": "string", "description": "What the answer is for; shapes the split and what matters." },
+    "remaining_depth": {
+      "type": "integer", "minimum": 1, "maximum": 2,
+      "description": "research-lead only. 1: may spawn researcher leaves. 2: may also spawn research-leads with depth 1."
+    },
+    "budget": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "max_agents": { "type": "integer", "minimum": 0, "default": 20, "description": "research-lead only: agents in the subtree, the lead excluded." },
+        "max_sources": { "type": "integer", "minimum": 1, "default": 10, "description": "Pages the node reads itself." }
+      }
+    },
+    "exclude": { "type": "array", "items": { "type": "string" }, "default": [], "description": "Scopes covered elsewhere." }
+  }
+}

@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
-"""PreToolUse guard: constrain what a researcher subagent may spawn.
+"""PreToolUse guard: constrain what web-research agents may spawn.
 
-Claude Code ignores `Agent(<type>)` restrictions in subagent definitions, so a
-researcher that lists `Agent` could otherwise spawn any agent type (e.g. a
+Claude Code ignores `Agent(<type>)` restrictions in subagent definitions, so an
+agent that lists `Agent` could otherwise spawn any agent type (e.g. a
 general-purpose agent with Bash and Write) -- the path a prompt-injected page
-would use. When the caller is a researcher, a spawn is allowed only if it targets
-the plugin's researcher, runs in the foreground, and doesn't override the model
-or ask for worktree isolation. Calls from anyone else get no decision.
+would use.
+
+- researcher (leaf): has no Agent tool; any spawn attempt is denied anyway.
+- research-lead: may spawn only web-research:researcher or
+  web-research:research-lead, in the foreground, with no model or isolation override.
+- anyone else: no decision.
 
 Input: hook JSON on stdin. Output: nothing (no decision) or a JSON deny decision.
 Any failure exits 2 (blocking), so the guard fails closed.
@@ -17,8 +20,9 @@ from __future__ import annotations
 import json
 import sys
 
-CALLER_TYPES = frozenset({"researcher", "web-research:researcher"})
-TARGET_TYPE = "web-research:researcher"
+LEAF_TYPES = frozenset({"researcher", "web-research:researcher"})
+LEAD_TYPES = frozenset({"research-lead", "web-research:research-lead"})
+ALLOWED_TARGETS = frozenset({"web-research:researcher", "web-research:research-lead"})
 
 
 def deny(reason: str) -> dict:
@@ -33,20 +37,24 @@ def deny(reason: str) -> dict:
 
 def decide(event: dict) -> dict | None:
     """Return a deny decision, or None for no decision."""
-    if event.get("agent_type") not in CALLER_TYPES:
+    caller = event.get("agent_type")
+    if caller in LEAF_TYPES:
+        return deny("researcher leaves may not spawn agents")
+    if caller not in LEAD_TYPES:
         return None
     tool_input = event.get("tool_input")
     if not isinstance(tool_input, dict):
         return deny("unreadable Agent call input")
     target = tool_input.get("subagent_type")
-    if target != TARGET_TYPE:
-        return deny(f"researcher may only spawn {TARGET_TYPE!r}, not {target!r}")
+    if target not in ALLOWED_TARGETS:
+        allowed = sorted(ALLOWED_TARGETS)
+        return deny(f"research-lead may only spawn {allowed}, not {target!r}")
     if tool_input.get("run_in_background"):
-        return deny("researcher children must run in the foreground")
+        return deny("children must run in the foreground")
     if tool_input.get("model"):
-        return deny("researcher children may not override the model")
+        return deny("children may not override the model")
     if tool_input.get("isolation"):
-        return deny("researcher children may not request isolation")
+        return deny("children may not request isolation")
     return None
 
 
