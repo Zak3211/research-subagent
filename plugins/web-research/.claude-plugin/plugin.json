@@ -1,0 +1,10 @@
+{
+  "name": "web-research",
+  "displayName": "Web Research",
+  "version": "0.2.0",
+  "description": "A researcher subagent that searches with Exa, falls back to agent-browser for pages Exa can't read, can recurse within a depth budget, and returns a structured, citation-carrying result.",
+  "author": { "name": "Zakaria Dandan" },
+  "repository": "https://github.com/Zak3211/research-subagent",
+  "license": "MIT",
+  "keywords": ["research", "exa", "agent-browser", "subagent"]
+}

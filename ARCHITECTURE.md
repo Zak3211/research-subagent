@@ -1,0 +1,90 @@
+# Architecture
+
+A Claude Code plugin marketplace (`research-subagent`). One plugin so far.
+
+## Layout
+
+```
+.claude-plugin/marketplace.json        marketplace manifest; lists plugins/* by relative path
+plugins/web-research/
+  .claude-plugin/plugin.json           plugin manifest (name, version, metadata)
+  .mcp.json                            agent-browser MCP server (stdio: `agent-browser mcp`)
+  agents/researcher.md                 leaf: answers one question; no Agent tool
+  agents/research-lead.md              orchestrator: scopes, splits, spawns, merges
+  schemas/input.schema.json            request contract (JSON Schema 2020-12)
+  schemas/output.schema.json           result contract, shared by both agents
+  skills/research/SKILL.md             main-agent routing policy for delegating research
+  hooks/hooks.json                     PreToolUse(Agent|Task) -> scripts/guard_spawn.py
+  scripts/guard_spawn.py               spawn guard
+  tests/test_guard_spawn.py            guard tests
+  tests/test_schemas.py                schema tests (+ tests/fixtures/output_valid.json)
+```
+
+## web-research
+
+### Components
+
+| Component | Tools | Role |
+|---|---|---|
+| `researcher` (leaf) | Exa search + fetch, agent-browser MCP, ToolSearch | Answers one focused question |
+| `research-lead` | same + `Agent` | Scopes a broad question, spawns <= 4 children, merges |
+| `research` skill | n/a | Main agent: lookup / self-orchestrate / tree, depth, budget, fg/bg |
+| agent-browser MCP | n/a | Browser fallback for JS-heavy pages; visible session-wide |
+| Exa | n/a | claude.ai connector, not shipped here; visible session-wide |
+| spawn guard hook | n/a | Session-wide; acts only when `agent_type` is a web-research agent |
+
+### Interfaces
+
+Input (`schemas/input.schema.json`):
+
+```json
+{"question": "str", "purpose": "str?", "remaining_depth": "1|2 (lead only)",
+ "budget": {"max_agents": "int (lead only, subtree excl. self)", "max_sources": "int"},
+ "exclude": ["str"]}
+```
+
+Output (`schemas/output.schema.json`, both agents):
+
+```json
+{"question": "str", "status": "answered|partial", "answer": "str",
+ "claims": [{"claim": "str", "support": "direct|inferred",
+             "sources": [{"url": "str", "title": "str", "published": "str|null", "excerpt": "str"}]}],
+ "conflicts": [{"claim": "str", "source_a": "str", "source_b": "str"}],
+ "confidence": "high|medium|low",
+ "explored_subquestions": [{"question": "str", "status": "answered|partial", "confidence": "high|medium|low"}],
+ "proposed_subquestions": ["str"], "gaps": ["str"],
+ "fetch_failures": [{"url": "str", "reason": "str"}],
+ "budget_used": {"agents": "int", "sources": "int"}}
+```
+
+`direct` claims require >= 1 source (schema `if/then`). No extra fields allowed.
+
+### guard_spawn.py
+
+- `decide(event: dict) -> dict | None`:
+  - caller `researcher` -> deny any spawn;
+  - caller `research-lead` -> deny unless `subagent_type` is `web-research:researcher` or `web-research:research-lead` with no `run_in_background`, `model` or `isolation`;
+  - any other caller -> `None`.
+- `main() -> int`: reads hook JSON from stdin; any exception exits 2 (fail closed); prints the decision JSON if any.
+
+### Data flow
+
+```
+main agent --(research skill)--> researcher                      (lookup)
+main agent --> researcher x N, merges itself                      (self-orchestrated)
+main agent --> research-lead(d=1) --> researcher x <=4             (tree, depth 1)
+main agent --> research-lead(d=2) --> research-lead(d=1) | researcher --> researcher
+```
+
+Each node reads pages via Exa search -> Exa fetch -> agent-browser (own random session). Results flow up as JSON; claims and sources pass through unchanged; unparseable child output becomes a `gaps` entry.
+
+### Enforcement
+
+| Limit | Enforced by |
+|---|---|
+| Leaves can't spawn | no `Agent` tool (hard) + guard (hard) |
+| Depth | `remaining_depth` (prompt) + `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH` (hard, default 3) |
+| Child type, foreground, no model/isolation override | spawn guard hook (hard) |
+| Fan-out <= 4, agents per tree <= 20, sources | prompt and budget splitting (soft) |
+| No Bash, Write or Edit | `tools` allowlist (hard) |
+| Browser: http(s) pages only, no screenshots/eval/state, own session | prompt only (soft); agent-browser tools allowed by wildcard |

@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Zak3211/research-subagent/plugins/web-research/schemas/output.schema.json",
+  "title": "web-research result",
+  "description": "What researcher and research-lead return: one JSON object, nothing else.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "question", "status", "answer", "claims", "conflicts", "confidence",
+    "explored_subquestions", "proposed_subquestions", "gaps", "fetch_failures", "budget_used"
+  ],
+  "properties": {
+    "question": { "type": "string", "description": "The question as interpreted." },
+    "status": { "enum": ["answered", "partial"] },
+    "answer": { "type": "string", "description": "<= ~150 words; no claim absent from `claims`." },
+    "claims": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["claim", "support", "sources"],
+        "properties": {
+          "claim": { "type": "string" },
+          "support": { "enum": ["direct", "inferred"] },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["url", "title", "published", "excerpt"],
+              "properties": {
+                "url": { "type": "string" },
+                "title": { "type": "string" },
+                "published": { "type": ["string", "null"] },
+                "excerpt": { "type": "string", "description": "<= 15 words from the page." }
+              }
+            }
+          }
+        },
+        "if": { "properties": { "support": { "const": "direct" } } },
+        "then": { "properties": { "sources": { "minItems": 1 } } }
+      }
+    },
+    "conflicts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["claim", "source_a", "source_b"],
+        "properties": {
+          "claim": { "type": "string" },
+          "source_a": { "type": "string" },
+          "source_b": { "type": "string" }
+        }
+      }
+    },
+    "confidence": { "enum": ["high", "medium", "low"] },
+    "explored_subquestions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["question", "status", "confidence"],
+        "properties": {
+          "question": { "type": "string" },
+          "status": { "enum": ["answered", "partial"] },
+          "confidence": { "enum": ["high", "medium", "low"] }
+        }
+      }
+    },
+    "proposed_subquestions": { "type": "array", "items": { "type": "string" } },
+    "gaps": { "type": "array", "items": { "type": "string" } },
+    "fetch_failures": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["url", "reason"],
+        "properties": {
+          "url": { "type": "string" },
+          "reason": { "type": "string" }
+        }
+      }
+    },
+    "budget_used": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["agents", "sources"],
+      "properties": {
+        "agents": { "type": "integer", "minimum": 0 },
+        "sources": { "type": "integer", "minimum": 0 }
+      }
+    }
+  }
+}
