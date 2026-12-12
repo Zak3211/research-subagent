@@ -9,66 +9,82 @@ A Claude Code plugin marketplace (`research-subagent`). One plugin so far.
 plugins/web-research/
   .claude-plugin/plugin.json           plugin manifest (name, version, metadata)
   .mcp.json                            agent-browser MCP server (stdio: `agent-browser mcp`)
-  agents/researcher.md                 the researcher subagent (model, tools, protocol, I/O schema)
+  agents/researcher.md                 leaf: answers one question; no Agent tool
+  agents/research-lead.md              orchestrator: scopes, splits, spawns, merges
+  schemas/input.schema.json            request contract (JSON Schema 2020-12)
+  schemas/output.schema.json           result contract, shared by both agents
   skills/research/SKILL.md             main-agent routing policy for delegating research
   hooks/hooks.json                     PreToolUse(Agent|Task) -> scripts/guard_spawn.py
   scripts/guard_spawn.py               spawn guard
-  tests/test_guard_spawn.py            pytest for the guard
+  tests/test_guard_spawn.py            guard tests
+  tests/test_schemas.py                schema tests (+ tests/fixtures/output_valid.json)
 ```
 
 ## web-research
 
 ### Components
 
-| Component | Visible to | Role |
+| Component | Tools | Role |
 |---|---|---|
-| `researcher` agent | main agent, other researchers | Answers one question; may recurse |
-| `research` skill | main agent | Chooses pattern (lookup / self-orchestrate / tree), depth, budget, fg/bg |
-| agent-browser MCP | whole session | Browser fallback for JS-heavy pages |
-| Exa | whole session (claude.ai connector, not shipped here) | Search and fetch |
-| spawn guard hook | whole session; acts only when `agent_type` is researcher | Blocks researcher -> non-researcher spawns |
+| `researcher` (leaf) | Exa search + fetch, agent-browser MCP, ToolSearch | Answers one focused question |
+| `research-lead` | same + `Agent` | Scopes a broad question, spawns <= 4 children, merges |
+| `research` skill | n/a | Main agent: lookup / self-orchestrate / tree, depth, budget, fg/bg |
+| agent-browser MCP | n/a | Browser fallback for JS-heavy pages; visible session-wide |
+| Exa | n/a | claude.ai connector, not shipped here; visible session-wide |
+| spawn guard hook | n/a | Session-wide; acts only when `agent_type` is a web-research agent |
 
-### Researcher input
+### Interfaces
 
-```yaml
-question: str
-purpose: str?
-remaining_depth: int     # default 0; children get remaining_depth - 1
-budget: {max_agents: int, max_sources: int}   # max_agents excludes the node itself
-exclude: [str]
+Input (`schemas/input.schema.json`):
+
+```json
+{"question": "str", "purpose": "str?", "remaining_depth": "1|2 (lead only)",
+ "budget": {"max_agents": "int (lead only, subtree excl. self)", "max_sources": "int"},
+ "exclude": ["str"]}
 ```
 
-### Researcher output
+Output (`schemas/output.schema.json`, both agents):
 
-```yaml
-question: str
-status: answered | partial
-answer: str
-claims: [{claim, support: direct|inferred, sources: [{url, title, published?, excerpt}]}]
-conflicts: [{claim, source_a, source_b}]
-confidence: high | medium | low
-explored_subquestions: [{question, status, confidence}]
-proposed_subquestions: [str]
-gaps: [str]
-fetch_failures: [{url, reason}]
-budget_used: {agents: int, sources: int}
+```json
+{"question": "str", "status": "answered|partial", "answer": "str",
+ "claims": [{"claim": "str", "support": "direct|inferred",
+             "sources": [{"url": "str", "title": "str", "published": "str|null", "excerpt": "str"}]}],
+ "conflicts": [{"claim": "str", "source_a": "str", "source_b": "str"}],
+ "confidence": "high|medium|low",
+ "explored_subquestions": [{"question": "str", "status": "answered|partial", "confidence": "high|medium|low"}],
+ "proposed_subquestions": ["str"], "gaps": ["str"],
+ "fetch_failures": [{"url": "str", "reason": "str"}],
+ "budget_used": {"agents": "int", "sources": "int"}}
 ```
+
+`direct` claims require >= 1 source (schema `if/then`). No extra fields allowed.
 
 ### guard_spawn.py
 
-- `decide(event: dict) -> dict | None`: when `event.agent_type` is a researcher, deny unless `tool_input.subagent_type == "web-research:researcher"` with no `run_in_background`, `model` or `isolation`; for any other caller, `None`.
+- `decide(event: dict) -> dict | None`:
+  - caller `researcher` -> deny any spawn;
+  - caller `research-lead` -> deny unless `subagent_type` is `web-research:researcher` or `web-research:research-lead` with no `run_in_background`, `model` or `isolation`;
+  - any other caller -> `None`.
 - `main() -> int`: reads hook JSON from stdin; any exception exits 2 (fail closed); prints the decision JSON if any.
 
 ### Data flow
 
-main agent -(loads `research` skill)-> researcher(depth d) -> [up to 4 researchers(depth d-1)] -> ... ; each node: Exa search -> Exa fetch -> agent-browser fallback; results flow up as YAML, claims and sources passed through unchanged.
+```
+main agent --(research skill)--> researcher                      (lookup)
+main agent --> researcher x N, merges itself                      (self-orchestrated)
+main agent --> research-lead(d=1) --> researcher x <=4             (tree, depth 1)
+main agent --> research-lead(d=2) --> research-lead(d=1) | researcher --> researcher
+```
+
+Each node reads pages via Exa search -> Exa fetch -> agent-browser (own random session). Results flow up as JSON; claims and sources pass through unchanged; unparseable child output becomes a `gaps` entry.
 
 ### Enforcement
 
 | Limit | Enforced by |
 |---|---|
+| Leaves can't spawn | no `Agent` tool (hard) + guard (hard) |
 | Depth | `remaining_depth` (prompt) + `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH` (hard, default 3) |
-| Child type (`web-research:researcher` only), foreground, no model/isolation override | spawn guard hook (hard) |
+| Child type, foreground, no model/isolation override | spawn guard hook (hard) |
 | Fan-out <= 4, agents per tree <= 20, sources | prompt and budget splitting (soft) |
 | No Bash, Write or Edit | `tools` allowlist (hard) |
-| Browser limited to http(s) pages, no screenshots/eval/state | prompt only (soft): agent-browser tools are allowed by wildcard until real tool names are verified |
+| Browser: http(s) pages only, no screenshots/eval/state, own session | prompt only (soft); agent-browser tools allowed by wildcard |

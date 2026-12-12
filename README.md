@@ -17,4 +17,4 @@ Claude Code plugin marketplace for the web-research subagent.
 
 ## Usage
 
-The main agent loads the `research` skill and calls the `researcher` subagent with a YAML question. See `plugins/web-research/skills/research/SKILL.md`.
+The main agent loads the `research` skill and calls `web-research:researcher` (one question) or `web-research:research-lead` (broad topic) with a JSON request; both return JSON. See `plugins/web-research/skills/research/SKILL.md` and `plugins/web-research/schemas/`.
