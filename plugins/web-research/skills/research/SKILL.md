@@ -40,6 +40,10 @@ For a research-lead add `"remaining_depth": 1` (or 2) and `"budget": {"max_agent
 
 Claude Code also caps nesting (`CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH`, default 3 layers below the main conversation). A depth-2 tree uses all three layers, so start depth-2 trees only from the main conversation; from inside another subagent use depth 1 at most.
 
+## In Claude chat
+
+The plugin also runs in Claude chat. There the Exa connector is `mcp__Exa__*` (both agents list both names), and agent-browser isn't available, so pages Exa can't read come back in `fetch_failures` with reason `no browser`. The nesting cap above is Claude Code's; keep trees to depth 1 in chat unless a depth-2 run has been confirmed to work there.
+
 ## Using the result
 
 - Parse the JSON. If it doesn't parse, treat the run as failed rather than reading it as prose.
