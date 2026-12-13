@@ -26,11 +26,11 @@ plugins/web-research/
 
 | Component | Tools | Role |
 |---|---|---|
-| `researcher` (leaf) | Exa search + fetch, agent-browser MCP, ToolSearch | Answers one focused question |
+| `researcher` (leaf) | `mcp__claude_ai_Exa__web_search_exa`, `mcp__claude_ai_Exa__web_fetch_exa`, `mcp__plugin_web-research_agent-browser__*`, ToolSearch | Answers one focused question |
 | `research-lead` | same + `Agent` | Scopes a broad question, spawns <= 4 children, merges |
 | `research` skill | n/a | Main agent: lookup / self-orchestrate / tree, depth, budget, fg/bg |
 | agent-browser MCP | n/a | Browser fallback for JS-heavy pages; visible session-wide |
-| Exa | n/a | claude.ai connector, not shipped here; visible session-wide |
+| Exa | n/a | claude.ai connector (`claude.ai Exa`), not shipped here; visible session-wide. Not surfaced by the VS Code extension at present: use the CLI |
 | spawn guard hook | n/a | Session-wide; acts only when `agent_type` is a web-research agent |
 
 ### Interfaces
@@ -76,7 +76,7 @@ main agent --> research-lead(d=1) --> researcher x <=4             (tree, depth 
 main agent --> research-lead(d=2) --> research-lead(d=1) | researcher --> researcher
 ```
 
-Each node reads pages via Exa search -> Exa fetch -> agent-browser (own random session). Results flow up as JSON; claims and sources pass through unchanged; unparseable child output becomes a `gaps` entry.
+Each node reads pages via Exa search -> Exa fetch -> `agent_browser_read` -> interactive agent-browser tools, always with its own random `session`. Results flow up as JSON; claims and sources pass through unchanged; unparseable child output becomes a `gaps` entry.
 
 ### Enforcement
 
@@ -87,4 +87,4 @@ Each node reads pages via Exa search -> Exa fetch -> agent-browser (own random s
 | Child type, foreground, no model/isolation override | spawn guard hook (hard) |
 | Fan-out <= 4, agents per tree <= 20, sources | prompt and budget splitting (soft) |
 | No Bash, Write or Edit | `tools` allowlist (hard) |
-| Browser: http(s) pages only, no screenshots/eval/state, own session | prompt only (soft); agent-browser tools allowed by wildcard |
+| Browser: http(s) pages only, no screenshot/eval/flow_*/restore, own session | prompt only (soft); agent-browser tools allowed by wildcard |
