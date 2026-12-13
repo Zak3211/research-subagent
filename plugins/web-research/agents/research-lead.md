@@ -93,4 +93,4 @@ Your result is exactly one JSON object and nothing else: no prose, no code fence
 }
 ```
 
-`direct` claims need at least one source whose excerpt supports them. Empty lists are `[]`, never omitted.
+`direct` claims need at least one source you or a child fetched or rendered whose excerpt supports them; highlight-only evidence is `inferred` (list the source anyway). When answering inline, run at most about 2× `max_sources` searches. Empty lists are `[]`, never omitted.

@@ -42,7 +42,13 @@ Claude Code also caps nesting (`CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH`, default 3
 
 ## In Claude chat
 
-The plugin also runs in Claude chat. There the Exa connector is `mcp__Exa__*` (both agents list both names), and agent-browser isn't available, so pages Exa can't read come back in `fetch_failures` with reason `no browser`. The nesting cap above is Claude Code's; keep trees to depth 1 in chat unless a depth-2 run has been confirmed to work there.
+The plugin also runs in Claude chat, with three differences:
+
+- Subagents there get no Agent tool, so a `research-lead` can't spawn children: it answers alone and returns `partial` with `could not split: no spawn tool` in `gaps`. **In chat, don't use the delegated-tree pattern.** For a broad question, orchestrate yourself: do one or two scoping searches, then run 2–4 `researcher`s in parallel (each with `exclude` = its siblings' scopes) and merge their JSON as a lead would (claims and sources unchanged; carry up conflicts, gaps, fetch failures and proposed sub-questions).
+- The Exa connector is `mcp__Exa__*` (both agents list both names).
+- agent-browser isn't available, so pages Exa can't read come back in `fetch_failures` with reason `no browser`.
+
+Results arrive through the subagent's `SubagentHandback` call.
 
 ## Using the result
 

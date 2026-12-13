@@ -18,6 +18,7 @@ plugins/web-research/
   scripts/guard_spawn.py               spawn guard
   tests/test_guard_spawn.py            guard tests
   tests/test_schemas.py                schema tests (+ tests/fixtures/output_valid.json)
+  tests/test_agents.py                 agent frontmatter/prompt parity tests
 ```
 
 ## web-research
@@ -71,6 +72,8 @@ Output (`schemas/output.schema.json`, both agents):
 
 ```
 main agent --(research skill)--> researcher                      (lookup)
+# Claude chat: subagents have no Agent tool, so only lookup and self-orchestrated patterns apply;
+# a research-lead there answers alone with `partial` + `could not split`.
 main agent --> researcher x N, merges itself                      (self-orchestrated)
 main agent --> research-lead(d=1) --> researcher x <=4             (tree, depth 1)
 main agent --> research-lead(d=2) --> research-lead(d=1) | researcher --> researcher
@@ -82,10 +85,12 @@ Each node reads pages via Exa search -> Exa fetch -> `agent_browser_read` -> int
 
 | Limit | Enforced by (Claude Code; in Claude chat, every hard row is unverified until tested there) |
 |---|---|
-| Leaves can't spawn | no `Agent` tool (hard) + guard (hard) |
+| Leaves can't spawn | no `Agent` tool (hard) + guard (hard). Chat: no subagent gets an Agent tool |
 | Depth | `remaining_depth` (prompt) + `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH` (hard, default 3) |
 | Child type, foreground, no model/isolation override | spawn guard hook (hard) |
 | Fan-out <= 4, agents per tree <= 20, sources | prompt and budget splitting (soft) |
 | Lead splits questions with >= 2 sub-areas into >= 2 children (else `partial` + `could not split`) | prompt (soft) |
+| `direct` claims cite only fetched/rendered pages; searches <= ~2× `max_sources` | prompt (soft) |
+| Both agents keep the same Exa names, `SubagentHandback`, `no browser` reason | `tests/test_agents.py` |
 | No Bash, Write or Edit | `tools` allowlist (hard) |
 | Browser: http(s) pages only, no screenshot/eval/flow_*/restore, own session | prompt only (soft); agent-browser tools allowed by wildcard |

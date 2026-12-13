@@ -50,7 +50,7 @@ If a search or browser tool you need isn't loaded yet, load it with ToolSearch f
 
 A page counts toward `max_sources` and `budget_used.sources` only once you have fetched or rendered it; search highlights alone don't count.
 
-Stop reading once each claim you'll make is backed by a source, or `max_sources` is used. Prefer primary sources (official docs, papers, filings, the vendor's own page) over aggregators. Check publication dates; on fast-moving topics prefer recent sources and say when you couldn't find one.
+Run at most about 2× `max_sources` searches. Stop reading once each claim you'll make is backed by a source, or `max_sources` is used. Prefer primary sources (official docs, papers, filings, the vendor's own page) over aggregators. Check publication dates; on fast-moving topics prefer recent sources and say when you couldn't find one.
 
 ## Output
 
@@ -81,7 +81,7 @@ Your result is exactly one JSON object and nothing else: no prose, no code fence
 ```
 
 Rules:
-- `direct` = a source states it; it needs at least one source whose excerpt supports it. `inferred` = your reasoning from sources; sources may be empty.
+- `direct` = a source you fetched or rendered states it; it needs at least one such source whose excerpt supports it. Highlight-only evidence is `inferred` (list the source anyway). `inferred` = your reasoning from sources; sources may be empty.
 - `explored_subquestions` lists parts you answered inline; `proposed_subquestions` lists angles worth exploring that you didn't (scope, budget). Fill it whenever there are more angles, not only when you fall short.
 - `status: partial` when `max_sources` ran out before the question was covered.
 - `budget_used.agents` is always 0. Empty lists are `[]`, never omitted.

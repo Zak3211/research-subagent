@@ -8,4 +8,5 @@
 - `Agent(<type>)` in a subagent's `tools` is ignored; restrict child types with a hook.
 - Never commit secrets; credentials go through connectors or `userConfig` with `sensitive: true`.
 - Both agents list two Exa tool-name pairs: `mcp__claude_ai_Exa__*` (Claude Code) and `mcp__Exa__*` (Claude chat). Change them together.
-- The plugin also runs in Claude chat (no agent-browser there). The chat copy is a packaged zip of `plugins/web-research`; repackage after changes.
+- The plugin also runs in Claude chat (no agent-browser there; subagents get no Agent tool, so research-lead can't spawn and the main conversation orchestrates leaves). The chat copy is a packaged zip of `plugins/web-research` (command in README); repackage and reinstall after changes.
+- In chat, subagent results arrive only via `SubagentHandback`; keep it in both agents' `tools`.
