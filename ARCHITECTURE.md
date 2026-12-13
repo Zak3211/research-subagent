@@ -26,11 +26,11 @@ plugins/web-research/
 
 | Component | Tools | Role |
 |---|---|---|
-| `researcher` (leaf) | `mcp__claude_ai_Exa__web_{search,fetch}_exa` (Claude Code), `mcp__Exa__web_{search,fetch}_exa` (Claude chat), `mcp__plugin_web-research_agent-browser__*` (optional), ToolSearch | Answers one focused question |
+| `researcher` (leaf) | `mcp__claude_ai_Exa__web_{search,fetch}_exa` (Claude Code), `mcp__Exa__web_{search,fetch}_exa` (Claude chat), `mcp__plugin_web-research_agent-browser__*` (optional), ToolSearch, `SubagentHandback` (chat only: delivers the result) | Answers one focused question |
 | `research-lead` | same + `Agent` | Scopes a broad question, spawns <= 4 children, merges |
 | `research` skill | n/a | Main agent: lookup / self-orchestrate / tree, depth, budget, fg/bg |
 | agent-browser MCP | n/a | Browser fallback for JS-heavy pages; visible session-wide. Claude Code only: absent in Claude chat, where pages go to `fetch_failures` as `no browser` |
-| Exa | n/a | claude.ai connector (`claude.ai Exa`), not shipped here; visible session-wide. Not surfaced by the VS Code extension at present: use the CLI |
+| Exa | n/a | claude.ai connector, not shipped here; visible session-wide. Named `claude.ai Exa` (`mcp__claude_ai_Exa__*`) in Claude Code and `Exa` (`mcp__Exa__*`) in Claude chat. Not surfaced by the VS Code extension at present: use the CLI |
 | spawn guard hook | n/a | Session-wide; acts only when `agent_type` is a web-research agent |
 
 ### Interfaces
@@ -80,12 +80,12 @@ Each node reads pages via Exa search -> Exa fetch -> `agent_browser_read` -> int
 
 ### Enforcement
 
-| Limit | Enforced by |
+| Limit | Enforced by (Claude Code; in Claude chat, every hard row is unverified until tested there) |
 |---|---|
 | Leaves can't spawn | no `Agent` tool (hard) + guard (hard) |
 | Depth | `remaining_depth` (prompt) + `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH` (hard, default 3) |
 | Child type, foreground, no model/isolation override | spawn guard hook (hard) |
 | Fan-out <= 4, agents per tree <= 20, sources | prompt and budget splitting (soft) |
-| Lead splits questions needing > ~3 sources into >= 2 children | prompt (soft) |
+| Lead splits questions with >= 2 sub-areas into >= 2 children (else `partial` + `could not split`) | prompt (soft) |
 | No Bash, Write or Edit | `tools` allowlist (hard) |
 | Browser: http(s) pages only, no screenshot/eval/flow_*/restore, own session | prompt only (soft); agent-browser tools allowed by wildcard |
