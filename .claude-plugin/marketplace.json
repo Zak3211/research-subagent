@@ -1,12 +1,12 @@
 {
   "name": "research-subagent",
-  "description": "Research subagent plugin for Claude Code.",
+  "description": "Research subagent plugin for Claude Code and Claude chat.",
   "owner": { "name": "Zakaria Dandan" },
   "plugins": [
     {
       "name": "web-research",
       "source": "./plugins/web-research",
-      "description": "Recursive web research subagent (Exa search, agent-browser fallback) with a structured output schema."
+      "description": "Recursive web research subagent (Exa search, agent-browser fallback in Claude Code) with a structured output schema."
     }
   ]
 }
