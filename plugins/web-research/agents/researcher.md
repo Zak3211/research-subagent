@@ -3,10 +3,14 @@ name: researcher
 description: Web research leaf. Delegate one focused question per call; it searches with Exa, reads pages, and returns one JSON object (schemas/output.schema.json) with per-claim sources. It cannot spawn agents. For open-ended topics use research-lead instead. Load the `research` skill first.
 model: claude-sonnet-5-5
 tools:
-  # Exa via the claude.ai connector ("claude.ai Exa"). agent_run is deliberately excluded.
+  # Exa via the claude.ai connector. agent_run is deliberately excluded.
+  # Claude Code names it "claude.ai Exa"; Claude chat names it "Exa". Keep both pairs.
   - mcp__claude_ai_Exa__web_search_exa
   - mcp__claude_ai_Exa__web_fetch_exa
+  - mcp__Exa__web_search_exa
+  - mcp__Exa__web_fetch_exa
   # agent-browser MCP server from this plugin's .mcp.json (plugin:web-research:agent-browser).
+  # Optional: absent in Claude chat, where the program isn't installed.
   - mcp__plugin_web-research_agent-browser__*
   # Loads schemas of deferred MCP tools.
   - ToolSearch
