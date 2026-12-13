@@ -14,6 +14,8 @@ REQUIRED_TOOLS = [
     "mcp__Exa__web_fetch_exa",
     "ToolSearch",
     "SubagentHandback",
+    "mcp__plugin_web-research_agent-browser__*",
+    "mcp__remote-devices__agent-browser__*",
 ]
 
 

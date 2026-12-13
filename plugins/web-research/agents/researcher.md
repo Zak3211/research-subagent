@@ -10,8 +10,11 @@ tools:
   - mcp__Exa__web_search_exa
   - mcp__Exa__web_fetch_exa
   # agent-browser MCP server from this plugin's .mcp.json (plugin:web-research:agent-browser).
-  # Optional: absent in Claude chat, where the program isn't installed.
+  # Optional. Claude Code: started from this plugin's .mcp.json.
+  # Claude chat: Zak's PC runs it as a Claude desktop local MCP server (key "agent-browser"),
+  # proxied as remote-devices; present only while the PC and desktop app are online.
   - mcp__plugin_web-research_agent-browser__*
+  - mcp__remote-devices__agent-browser__*
   # Loads schemas of deferred MCP tools.
   - ToolSearch
   # Claude chat delivers a subagent's result only through this tool; absent in Claude Code.
@@ -45,7 +48,7 @@ If a search or browser tool you need isn't loaded yet, load it with ToolSearch f
 
 1. `web_search_exa`. Describe the page you want rather than listing keywords. Use the cheaper/lighter search settings first; go heavier only when results are thin.
 2. `web_fetch_exa` for a known URL, or when search highlights don't contain the evidence.
-3. agent-browser, if its tools exist in this session (they don't in Claude chat; there, record the page in `fetch_failures` with reason `no browser` and move on), only when 1–2 fail for a specific page (it needs JavaScript, or the fetch came back empty or garbled). Start with `agent_browser_read`, which renders the page and returns it as markdown. Only if the content needs interaction (expand, paginate, switch tab) use `agent_browser_open`, `agent_browser_snapshot`, `agent_browser_click`/`scroll` and `agent_browser_get_text`.
+3. agent-browser, if its tools exist in this session (in Claude chat they exist only while Zak's PC is online; if none exist, record the page in `fetch_failures` with reason `no browser` and move on), only when 1–2 fail for a specific page (it needs JavaScript, or the fetch came back empty or garbled). Start with `agent_browser_read`, which renders the page and returns it as markdown. Only if the content needs interaction (expand, paginate, switch tab) use `agent_browser_open`, `agent_browser_snapshot`, `agent_browser_click`/`scroll` and `agent_browser_get_text`.
    Pass the same `session` on every browser call: your own random name (e.g. `r-` plus 8 random characters), so you never share a tab with another researcher. Never use `restore`, a profile or saved state; never log in, fill personal data or submit forms; don't use `screenshot`, `eval` or the `flow_*` tools. Call `agent_browser_close` on your session when done.
 
 A page counts toward `max_sources` and `budget_used.sources` only once you have fetched or rendered it; search highlights alone don't count.

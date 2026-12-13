@@ -1,7 +1,7 @@
 {
   "name": "web-research",
   "displayName": "Web Research",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "A researcher subagent that searches with Exa, falls back to agent-browser (Claude Code only) for pages Exa can't read, can recurse within a depth budget, and returns a structured, citation-carrying result.",
   "author": { "name": "Zakaria Dandan" },
   "repository": "https://github.com/Zak3211/research-subagent",
